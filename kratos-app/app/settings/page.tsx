@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   Card,
   CardContent,
@@ -8,21 +8,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar";
 import { LogOut, Save, User, Camera } from "lucide-react";
+import ImageCropModal from "@/components/onboarding/ImageCropModal";
 
 export default function SettingsPage() {
   const [formData, setFormData] = useState({
@@ -35,12 +27,84 @@ export default function SettingsPage() {
     body_fat: "",
     fitness_goal: "",
     activity_level: "",
+    experience: "",
     target_weight: "",
     profile_picture: "",
     overview_stats: ["workouts", "calories", "active_time", "sleep"],
   });
 
+  const [showBodyFatInfo, setShowBodyFatInfo] = useState(false);
+  const [showBodyFatImages, setShowBodyFatImages] = useState(false);
+  const [showCropModal, setShowCropModal] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string>("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // MOCK DATA (we'll wire Base44 later)
+  const user = {
+    username: "evanroth",
+    email: "evanroth12@gmail.com",
+  };
+
   const getInitials = () => "ER";
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      alert("Please select an image file");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = reader.result as string;
+      if (result) {
+        setSelectedImage(result);
+        setShowCropModal(true);
+      }
+    };
+    reader.onerror = () => {
+      console.error("Error reading file");
+      alert("Error reading image file. Please try again.");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    };
+    reader.readAsDataURL(file);
+
+    // Reset the input value so the same file can be selected again
+    // Do this after a small delay to ensure the file is processed
+    setTimeout(() => {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }, 100);
+  };
+
+  const handleCropSave = (croppedImage: string) => {
+    setFormData({ ...formData, profile_picture: croppedImage });
+    setShowCropModal(false);
+    setSelectedImage("");
+  };
+
+  const handleCropCancel = () => {
+    setShowCropModal(false);
+    setSelectedImage("");
+  };
+
+  const handleRecropPicture = () => {
+    if (formData.profile_picture) {
+      setSelectedImage(formData.profile_picture);
+      setShowCropModal(true);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -50,7 +114,7 @@ export default function SettingsPage() {
         {/* Profile */}
         <Card className="bg-zinc-900/80 border-zinc-800">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-white text-xl">
               <User className="text-red-500" />
               Profile Information
             </CardTitle>
@@ -67,57 +131,282 @@ export default function SettingsPage() {
                 </AvatarFallback>
               </Avatar>
 
-              <Button
-                type="button"
-                variant="outline"
-                className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageSelect}
+                className="hidden"
+                id="profile-picture-input"
+              />
+              <div className="flex flex-col items-center gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Camera className="w-4 h-4 mr-2" />
+                  Change Picture
+                </Button>
+
+                {formData.profile_picture && (
+                  <button
+                    type="button"
+                    onClick={handleRecropPicture}
+                    className="text-sm text-zinc-400 hover:text-red-600 transition-colors cursor-pointer"
+                  >
+                    Recrop Picture
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* HEIGHT */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="relative">
+                <input
+                  type="number"
+                  min={1}
+                  max={8}
+                  step={1}
+                  inputMode="numeric"
+                  placeholder="Height"
+                  value={formData.height_ft}
+                  onChange={(e) => setFormData({ ...formData, height_ft: e.target.value })}
+                  className="h-12 w-full rounded-xl border border-zinc-200 bg-white px-3 pr-10 text-black placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-red-600 appearance-none"
+                />
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-md text-zinc-400">
+                  (ft)
+                </span>
+              </div>
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  max={11}
+                  step={1}
+                  inputMode="numeric"
+                  placeholder="Height"
+                  value={formData.height_in}
+                  onChange={(e) => setFormData({ ...formData, height_in: e.target.value })}
+                  className="h-12 w-full rounded-xl border border-zinc-200 bg-white px-3 pr-10 text-black placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-red-600 appearance-none"
+                />
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-md text-zinc-400">
+                  (in)
+                </span>
+              </div>
+            </div>
+
+            {/* WEIGHT */}
+            <div className="relative">
+              <input
+                type="number"
+                min={1}
+                placeholder="Weight"
+                value={formData.weight}
+                onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                className="h-12 w-full rounded-xl border border-zinc-200 bg-white px-4 pr-16 text-black placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-red-600 appearance-none"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-md text-zinc-400">
+                (lbs)
+              </span>
+            </div>
+
+            {/* AGE - Grayed out */}
+            <div className="relative">
+              <input
+                type="number"
+                min={1}
+                step={1}
+                placeholder="Age"
+                value={formData.age}
+                disabled
+                className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-100 px-4 pr-28 text-zinc-400 placeholder:text-zinc-400 cursor-not-allowed"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-md text-zinc-400">
+                (years)
+              </span>
+            </div>
+
+            {/* SEX */}
+            <div className="relative">
+              <select
+                value={formData.sex}
+                onChange={(e) => setFormData({ ...formData, sex: e.target.value })}
+                className={`w-full h-12 rounded-xl border border-zinc-200 bg-white px-4 pr-10 appearance-none focus:outline-none focus:ring-2 focus:ring-red-600 ${formData.sex ? "text-black" : "text-zinc-400"}`}
               >
-                <Camera className="w-4 h-4 mr-2" />
-                Change Picture
-              </Button>
+                <option value="" disabled hidden>
+                  Sex
+                </option>
+                <option className="text-black">Male</option>
+                <option className="text-black">Female</option>
+                <option className="text-black">Other</option>
+                <option className="text-black">Prefer not to say</option>
+              </select>
+              {formData.sex && (
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-md text-zinc-400">
+                  (sex)
+                </span>
+              )}
             </div>
 
-            <Label className="text-white">Height (ft / in)</Label>
-            <div className="grid grid-cols-2 gap-2">
-              <Input
-                placeholder="5"
-                className="text-white placeholder:text-zinc-400"
+            {/* TRAINING EXPERIENCE */}
+            <select
+              value={formData.experience}
+              onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
+              className={`w-full h-12 rounded-xl border border-zinc-200 bg-white px-4 pr-16 appearance-none focus:outline-none focus:ring-2 focus:ring-red-600 ${formData.experience ? "text-black" : "text-zinc-400"}`}
+            >
+              <option value="" disabled hidden>
+                Training experience
+              </option>
+              <option className="text-black">Beginner</option>
+              <option className="text-black">Intermediate</option>
+              <option className="text-black">Advanced</option>
+            </select>
+
+            {/* ACTIVITY LEVEL */}
+            <select
+              value={formData.activity_level}
+              onChange={(e) => setFormData({ ...formData, activity_level: e.target.value })}
+              className={`w-full h-12 rounded-xl border border-zinc-200 bg-white px-4 pr-16 appearance-none focus:outline-none focus:ring-2 focus:ring-red-600 ${formData.activity_level ? "text-black" : "text-zinc-400"}`}
+            >
+              <option value="" disabled hidden>
+                Activity level
+              </option>
+              <option className="text-black">Sedentary (little to no exercise)</option>
+              <option className="text-black">Lightly active (1–3x / week)</option>
+              <option className="text-black">Moderately active (3–5x / week)</option>
+              <option className="text-black">Very active (6–7x / week)</option>
+              <option className="text-black">Athlete / intense daily training</option>
+            </select>
+
+            {/* BODY FAT */}
+            <div className="relative">
+              <input
+                type="number"
+                min={0}
+                max={60}
+                step={0.1}
+                inputMode="decimal"
+                value={formData.body_fat}
+                onChange={(e) => setFormData({ ...formData, body_fat: e.target.value })}
+                placeholder="Body fat % (optional)"
+                onKeyDown={(e) => {
+                  if (["-", "e", "E", "+"].includes(e.key)) {
+                    e.preventDefault();
+                  }
+                }}
+                onInput={(e) => {
+                  const el = e.target as HTMLInputElement;
+                  if (el.value === "") return;
+                  const v = Number(el.value);
+                  if (v < 0) el.value = "0";
+                  if (v > 60) el.value = "60";
+                }}
+                className="w-full h-12 rounded-xl border border-zinc-200 bg-white px-4 pr-12 text-black placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-red-600 appearance-none"
               />
-              <Input
-                placeholder="10"
-                className="text-white placeholder:text-zinc-400"
-              />
+
+              {/* ? ICON — CLICK (text popup) */}
+              <div
+                onClick={() => {
+                  setShowBodyFatInfo((v) => !v);
+                  setShowBodyFatImages(false);
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full border border-zinc-400 text-xs font-semibold text-zinc-600">
+                  ?
+                </span>
+              </div>
+
+              {/* HELP ME — CLICK (image popup) */}
+              <span
+                onClick={() => {
+                  setShowBodyFatImages((v) => !v);
+                  setShowBodyFatInfo(false);
+                }}
+                className="absolute left-1 -bottom-5 cursor-pointer text-xs font-medium text-red-600 hover:underline"
+              >
+                help me
+              </span>
+
+              {/* TEXT POPUP */}
+              {showBodyFatInfo && (
+                <div className="pointer-events-auto absolute left-[50%] top-15 -translate-x-1/2 z-20 w-72 rounded-xl border border-zinc-200 bg-white p-3 text-sm text-zinc-700 shadow-lg">
+                  {/* CLOSE */}
+                  <span
+                    onClick={() => setShowBodyFatInfo(false)}
+                    className="absolute right-3 top-1.5 cursor-pointer text-lg font-semibold text-zinc-400 hover:text-zinc-600"
+                  >
+                    ×
+                  </span>
+
+                  <p className="mb-2 font-medium text-black">What is body fat %?</p>
+
+                  <p className="mb-2">
+                    Body fat percentage estimates how much of your total body weight comes
+                    from fat versus lean mass (muscle, bone, organs).
+                  </p>
+
+                  <p className="mb-2">
+                    It helps personalize training intensity, recovery needs, and realistic
+                    body composition goals.
+                  </p>
+
+                  <p className="text-xs text-zinc-500">
+                    Estimates don't need to be exact — trends over time matter more.
+                  </p>
+                </div>
+              )}
+
+              {/* IMAGE POPUP */}
+              {showBodyFatImages && (
+                <div className="pointer-events-auto absolute left-0 top-18 z-30 w-80 rounded-xl border border-zinc-200 bg-white p-3 shadow-lg">
+                  <span
+                    onClick={() => setShowBodyFatImages(false)}
+                    className="absolute right-3 top-1.5 cursor-pointer text-lg font-semibold text-zinc-400 hover:text-zinc-600"
+                  >
+                    ×
+                  </span>
+                  <p className="mb-2 text-sm font-semibold text-black">
+                    Average body fat reference
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-2 text-center text-xs">
+                    <div>
+                      <img
+                        src="/bodyfat-male.png"
+                        alt="Average male body fat"
+                        className="rounded-md"
+                      />
+                      <p className="mt-1 text-zinc-600">Avg male</p>
+                    </div>
+
+                    <div>
+                      <img
+                        src="/bodyfat-female.png"
+                        alt="Average female body fat"
+                        className="rounded-md"
+                      />
+                      <p className="mt-1 text-zinc-600">Avg female</p>
+                    </div>
+                  </div>
+
+                  <p className="mt-2 text-[11px] text-zinc-400">
+                    Visual reference only — estimates are fine.
+                  </p>
+                </div>
+              )}
+              {formData.body_fat && (
+                <span className="pointer-events-none absolute right-10 top-1/2 -translate-y-1/2 text-md text-zinc-400">
+                  %
+                </span>
+              )}
             </div>
 
-            <Label className="text-white">Weight (lbs)</Label>
-            <Input
-              placeholder="175"
-              className="text-white placeholder:text-zinc-400"
-            />
-
-            <Label className="text-white">Age</Label>
-            <Input
-              placeholder="21"
-              className="text-white placeholder:text-zinc-400"
-            />
-
-            <Label className="text-white">Sex</Label>
-            <Select>
-              <SelectTrigger className="text-white [&>span]:text-white">
-                <SelectValue placeholder="Select sex" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="male">
-                  <span className="text-black">Male</span>
-                </SelectItem>
-                <SelectItem value="female">
-                  <span className="text-black">Female</span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Button className="w-full bg-red-600 hover:bg-red-700 h-12 rounded-2xl">
-              <Save className="w-4 h-4 mr-2" />
+            <Button className="w-full bg-red-600 hover:bg-red-700 h-12 rounded-2xl mt-6 text-lg">
+              <Save className="w-6 h-6 mr-2" />
               Save Changes
             </Button>
           </CardContent>
@@ -126,9 +415,19 @@ export default function SettingsPage() {
         {/* Account */}
         <Card className="bg-zinc-900/80 border-zinc-800">
           <CardHeader>
-            <CardTitle>Account</CardTitle>
+            <CardTitle className="text-white text-xl">Account</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <div>
+                <p className="text-sm text-zinc-400 mb-1">Username</p>
+                <p className="text-white">{user.username}</p>
+              </div>
+              <div>
+                <p className="text-sm text-zinc-400 mb-1">Email</p>
+                <p className="text-white">{user.email}</p>
+              </div>
+            </div>
             <Button
               variant="outline"
               className="w-full border-red-600 text-red-600 hover:bg-red-600 hover:text-white h-12 rounded-2xl"
@@ -139,6 +438,15 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {showCropModal && selectedImage && (
+        <ImageCropModal
+          imageSrc={selectedImage}
+          onCancel={handleCropCancel}
+          onSave={handleCropSave}
+        />
+      )}
     </div>
   );
 }
+

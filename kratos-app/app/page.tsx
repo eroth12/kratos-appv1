@@ -1,14 +1,23 @@
-import Hero from '../components/Hero';
+import Link from 'next/link';
 
-export default function Home() {
+export default function Hero() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
+    <section className="w-full py-32 px-6 text-center">
+      <h1 className="text-5xl font-bold tracking-tight">
+        Kratos Training Platform
+      </h1>
 
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
+      <p className="mt-6 text-lg text-zinc-600">
+        Strength training, recovery, and performance — all in one platform.
+      </p>
 
-        <Hero />
-
-      </main>
-    </div>
+      <div className="mt-10">
+        <Link href="/onboarding">
+          <button className="rounded-full bg-black px-8 py-4 text-white text-lg hover:bg-red-800">
+            Get Started
+          </button>
+        </Link>
+      </div>
+    </section>
   );
 }

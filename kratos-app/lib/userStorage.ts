@@ -5,7 +5,13 @@ export interface UserData {
   firstName?: string;
   lastName?: string;
   username?: string;
+
+  // Cropped image (used everywhere in UI)
   profilePicture?: string;
+
+  // Original image (used ONLY for recropping)
+  originalProfilePicture?: string;
+
   advancedFoodMode?: boolean;
 }
 
@@ -41,4 +47,3 @@ export function clearUserData() {
 export function getUsernameFromEmail(email: string): string {
   return email.split("@")[0];
 }
-

@@ -12,33 +12,38 @@ type Props = {
 export default function ImageCropModal({ imageSrc, onCancel, onSave }: Props) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
+
+  const onCropComplete = (_: any, croppedPixels: any) => {
+    setCroppedAreaPixels(croppedPixels);
+  };
 
   async function getCroppedImage() {
+    if (!croppedAreaPixels) return;
+
     const image = new Image();
     image.src = imageSrc;
-
     await new Promise((res) => (image.onload = res));
 
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d")!;
 
-    const size = Math.min(image.width, image.height);
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = croppedAreaPixels.width;
+    canvas.height = croppedAreaPixels.height;
 
     ctx.drawImage(
       image,
-      (image.width - size) / 2,
-      (image.height - size) / 2,
-      size,
-      size,
+      croppedAreaPixels.x,
+      croppedAreaPixels.y,
+      croppedAreaPixels.width,
+      croppedAreaPixels.height,
       0,
       0,
-      size,
-      size
+      croppedAreaPixels.width,
+      croppedAreaPixels.height
     );
 
-    onSave(canvas.toDataURL("image/jpeg"));
+    onSave(canvas.toDataURL("image/jpeg", 0.9));
   }
 
   return (
@@ -52,6 +57,7 @@ export default function ImageCropModal({ imageSrc, onCancel, onSave }: Props) {
             aspect={1}
             onCropChange={setCrop}
             onZoomChange={setZoom}
+            onCropComplete={onCropComplete}
           />
         </div>
 

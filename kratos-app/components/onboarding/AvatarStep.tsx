@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Camera } from "lucide-react";
 import { useRouter } from "next/navigation";
 import ImageCropModal from "./ImageCropModal";
@@ -9,23 +9,34 @@ import { saveUserData, getUserData } from "@/lib/userStorage";
 export default function AvatarStep() {
     const router = useRouter();
     const storedUserData = getUserData();
-    const [image, setImage] = useState<string | null>(storedUserData.profilePicture || null);
+
+    // Cropped image (what user sees everywhere)
+    const [image, setImage] = useState<string | null>(
+        storedUserData.profilePicture || null
+    );
+
+    // Original image (source of truth, never modified)
+    const [originalImage, setOriginalImage] = useState<string | null>(
+        storedUserData.originalProfilePicture || null
+    );
+
+    // Image currently being cropped
     const [selectedImage, setSelectedImage] = useState<string>("");
+
     const [showCropModal, setShowCropModal] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    /**
+     * User selects a NEW image file
+     * 👉 This is the ONLY place originalProfilePicture is ever set
+     */
     const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (!file) {
-            return;
-        }
+        if (!file) return;
 
-        // Validate file type
         if (!file.type.startsWith("image/")) {
             alert("Please select an image file");
-            if (fileInputRef.current) {
-                fileInputRef.current.value = "";
-            }
+            if (fileInputRef.current) fileInputRef.current.value = "";
             return;
         }
 
@@ -33,20 +44,19 @@ export default function AvatarStep() {
         reader.onloadend = () => {
             const result = reader.result as string;
             if (result) {
+                // Save original ONCE
+                setOriginalImage(result);
+                saveUserData({ originalProfilePicture: result });
+
+                // Crop starts from original
                 setSelectedImage(result);
                 setShowCropModal(true);
             }
         };
-        reader.onerror = () => {
-            console.error("Error reading file");
-            alert("Error reading image file. Please try again.");
-            if (fileInputRef.current) {
-                fileInputRef.current.value = "";
-            }
-        };
+
         reader.readAsDataURL(file);
 
-        // Reset the input value so the same file can be selected again
+        // Allow re-selecting the same file later
         setTimeout(() => {
             if (fileInputRef.current) {
                 fileInputRef.current.value = "";
@@ -54,10 +64,18 @@ export default function AvatarStep() {
         }, 100);
     };
 
+    /**
+     * User saves a crop
+     * 👉 ONLY save cropped image
+     * 👉 NEVER touch original here
+     */
     const handleCropSave = (croppedImage: string) => {
         setImage(croppedImage);
-        // Save profile picture to localStorage
-        saveUserData({ profilePicture: croppedImage });
+
+        saveUserData({
+            profilePicture: croppedImage,
+        });
+
         setShowCropModal(false);
         setSelectedImage("");
     };
@@ -67,22 +85,21 @@ export default function AvatarStep() {
         setSelectedImage("");
     };
 
+    /**
+     * Recrop always uses the ORIGINAL image
+     */
     const handleRecropPicture = () => {
-        if (image) {
-            setSelectedImage(image);
+        if (originalImage) {
+            setSelectedImage(originalImage);
             setShowCropModal(true);
         }
     };
 
     return (
         <div className="flex min-h-[80vh] flex-col items-center justify-center space-y-8 text-center">
-            <h1 className="text-3xl font-semibold">
-                Add a profile photo
-            </h1>
+            <h1 className="text-3xl font-semibold">Add a profile photo</h1>
 
-            <p className="text-zinc-300">
-                Optional, but recommended.
-            </p>
+            <p className="text-zinc-300">Optional, but recommended.</p>
 
             <div className="flex justify-center">
                 <div className="h-32 w-32 overflow-hidden rounded-full bg-zinc-800">
@@ -96,22 +113,22 @@ export default function AvatarStep() {
                 </div>
             </div>
 
-            {/* CHOOSE PHOTO BUTTON */}
+            {/* FILE INPUT */}
             <input
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
                 onChange={handleImageSelect}
                 className="hidden"
-                id="avatar-upload"
             />
+
             <div className="flex flex-col items-center gap-1">
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="mx-auto flex h-14 w-full max-w-md px-15 py-4 cursor-pointer items-center justify-center gap-2 rounded-full bg-red-600 text-lg font-semibold text-white hover:bg-red-700 active:bg-red-800 transition"
+                    className="mx-auto flex h-14 w-full max-w-md items-center justify-center gap-2 rounded-full bg-red-600 text-lg font-semibold text-white hover:bg-red-700 active:bg-red-800 transition"
                 >
-                    <Camera className="h-7 w-10" />
+                    <Camera className="h-7 w-7" />
                     Choose profile picture
                 </button>
 
@@ -119,7 +136,7 @@ export default function AvatarStep() {
                     <button
                         type="button"
                         onClick={handleRecropPicture}
-                        className="text-sm text-zinc-400 hover:text-red-600 transition-colors cursor-pointer"
+                        className="text-sm text-zinc-400 hover:text-red-600 transition-colors"
                     >
                         Recrop Picture
                     </button>
@@ -130,17 +147,14 @@ export default function AvatarStep() {
             {image ? (
                 <button
                     onClick={() => router.push("/profile")}
-                    className="mx-auto h-16 w-full max-w-sm rounded-full bg-red-600 text-2xl font-bold text-white
-             ring-4 ring-yellow-400
-             hover:bg-red-700 active:bg-red-800 transition"
+                    className="mx-auto h-16 w-full max-w-sm rounded-full bg-red-600 text-2xl font-bold text-white ring-4 ring-yellow-400 hover:bg-red-700 active:bg-red-800 transition"
                 >
                     Continue To Your Profile!
                 </button>
-
             ) : (
                 <button
                     onClick={() => router.push("/profile")}
-                    className="mx-auto h-12 w-full max-w-xs px-10 rounded-full border border-border text-muted-foreground"
+                    className="mx-auto h-12 w-full max-w-xs rounded-full border border-border text-muted-foreground"
                 >
                     Skip for now
                 </button>

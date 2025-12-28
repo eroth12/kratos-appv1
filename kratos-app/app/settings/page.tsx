@@ -101,6 +101,8 @@ export default function SettingsPage() {
     reader.onloadend = () => {
       const result = reader.result as string;
       if (result) {
+        // Store the original image for future recropping
+        saveUserData({ originalProfilePicture: result });
         setSelectedImage(result);
         setShowCropModal(true);
       }
@@ -137,7 +139,13 @@ export default function SettingsPage() {
   };
 
   const handleRecropPicture = () => {
-    if (formData.profile_picture) {
+    // Use the original image if available, otherwise fall back to cropped image
+    const originalImage = storedUserData.originalProfilePicture;
+    if (originalImage) {
+      setSelectedImage(originalImage);
+      setShowCropModal(true);
+    } else if (formData.profile_picture) {
+      // Fallback to cropped image if original is not available (for backwards compatibility)
       setSelectedImage(formData.profile_picture);
       setShowCropModal(true);
     }

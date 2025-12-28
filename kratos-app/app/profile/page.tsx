@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
+import { getUserData } from "@/lib/userStorage";
 import {
     Trophy,
     Dumbbell,
@@ -221,10 +222,27 @@ function PRCard({
 }
 
 export default function ProfilePage() {
-    // MOCK DATA (we’ll wire Base44 later)
+    // Use state to avoid hydration mismatch
+    const [storedUserData, setStoredUserData] = useState<{
+        email?: string;
+        firstName?: string;
+        lastName?: string;
+        username?: string;
+        profilePicture?: string;
+    }>({});
+    const [isClient, setIsClient] = useState(false);
+
+    // Load user data only on client side
+    useEffect(() => {
+        setIsClient(true);
+        setStoredUserData(getUserData());
+    }, []);
+
     const user = {
-        full_name: "Evan R",
-        email: "evanroth12@gmail.com",
+        full_name: storedUserData.firstName && storedUserData.lastName 
+            ? `${storedUserData.firstName} ${storedUserData.lastName}` 
+            : storedUserData.firstName || storedUserData.username || "User",
+        email: storedUserData.email || "",
     };
 
     const ALL_OBJECTIVES = [
@@ -325,8 +343,18 @@ export default function ProfilePage() {
             <div className="mx-auto w-full max-w-md px-6 py-8 space-y-6">
                 {/* Header */}
                 <div className="flex items-center gap-4">
-                    <div className="h-20 w-20 rounded-full border-2 border-red-600 shadow-xl shadow-red-600/20 bg-zinc-900 flex items-center justify-center text-2xl font-bold">
-                        ER
+                    <div className="h-20 w-20 rounded-full border-2 border-red-600 shadow-xl shadow-red-600/20 bg-zinc-900 flex items-center justify-center overflow-hidden">
+                        {isClient && storedUserData.profilePicture ? (
+                            <img 
+                                src={storedUserData.profilePicture} 
+                                alt="Profile" 
+                                className="h-full w-full object-cover"
+                            />
+                        ) : (
+                            <span className="text-2xl font-bold">
+                                {user.full_name.split(" ").map(n => n[0]).join("").toUpperCase() || "U"}
+                            </span>
+                        )}
                     </div>
                     <div>
                         <h1 className="text-2xl font-bold">{user.full_name}</h1>

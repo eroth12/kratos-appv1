@@ -40,7 +40,7 @@ export default function AboutYouStep({ onNext }: Props) {
 
     function onSubmit(data: FormData) {
         console.log("ABOUT YOU:", { ...data, units });
-        router.push("/profile");
+        router.push("/onboarding/avatar");
     }
 
     return (

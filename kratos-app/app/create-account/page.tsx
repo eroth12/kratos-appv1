@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { saveUserData, getUsernameFromEmail } from "@/lib/userStorage";
 
 export default function CreateAccountPage() {
     const router = useRouter();
@@ -29,6 +30,15 @@ export default function CreateAccountPage() {
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         if (!formValid) return;
+
+        // Save user data to localStorage
+        saveUserData({
+            email,
+            firstName,
+            lastName,
+            username: getUsernameFromEmail(email),
+        });
+
         router.push("/about-you");
     }
 

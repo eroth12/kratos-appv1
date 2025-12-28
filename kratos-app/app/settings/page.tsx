@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -13,10 +13,21 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar";
-import { LogOut, Save, User, Camera } from "lucide-react";
+import { LogOut, Save, User, Camera, Settings } from "lucide-react";
 import ImageCropModal from "@/components/onboarding/ImageCropModal";
+import { getUserData, saveUserData } from "@/lib/userStorage";
 
 export default function SettingsPage() {
+  // Use state to avoid hydration mismatch
+  const [storedUserData, setStoredUserData] = useState<{
+    email?: string;
+    firstName?: string;
+    lastName?: string;
+    username?: string;
+    profilePicture?: string;
+  }>({});
+  const [isClient, setIsClient] = useState(false);
+  
   const [formData, setFormData] = useState({
     height_ft: "",
     height_in: "",
@@ -39,13 +50,37 @@ export default function SettingsPage() {
   const [selectedImage, setSelectedImage] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // MOCK DATA (we'll wire Base44 later)
+  // Load user data only on client side
+  useEffect(() => {
+    setIsClient(true);
+    const userData = getUserData();
+    setStoredUserData(userData);
+    if (userData.profilePicture) {
+      setFormData(prev => ({ ...prev, profile_picture: userData.profilePicture || "" }));
+    }
+  }, []);
+
+  // Get user data from state
   const user = {
-    username: "evanroth",
-    email: "evanroth12@gmail.com",
+    username: storedUserData.username || storedUserData.email?.split("@")[0] || "",
+    email: storedUserData.email || "",
   };
 
-  const getInitials = () => "ER";
+
+  const getInitials = () => {
+    const firstName = storedUserData.firstName || "";
+    const lastName = storedUserData.lastName || "";
+    if (firstName && lastName) {
+      return `${firstName[0]}${lastName[0]}`.toUpperCase();
+    }
+    if (firstName) {
+      return firstName[0].toUpperCase();
+    }
+    if (storedUserData.email) {
+      return storedUserData.email[0].toUpperCase();
+    }
+    return "U";
+  };
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -90,6 +125,8 @@ export default function SettingsPage() {
 
   const handleCropSave = (croppedImage: string) => {
     setFormData({ ...formData, profile_picture: croppedImage });
+    // Save profile picture to localStorage
+    saveUserData({ profilePicture: croppedImage });
     setShowCropModal(false);
     setSelectedImage("");
   };
@@ -409,6 +446,42 @@ export default function SettingsPage() {
               <Save className="w-6 h-6 mr-2" />
               Save Changes
             </Button>
+          </CardContent>
+        </Card>
+
+        {/* Recovery Settings */}
+        <Card className="bg-zinc-900/80 border-zinc-800">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-white text-xl">
+              <Settings className="text-red-500" />
+              Recovery Settings
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-white">Advanced Food Mode</p>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Track specific food items with amounts and weights
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  const newValue = !storedUserData.advancedFoodMode;
+                  saveUserData({ advancedFoodMode: newValue });
+                  setStoredUserData({ ...storedUserData, advancedFoodMode: newValue });
+                }}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  storedUserData.advancedFoodMode ? "bg-red-600" : "bg-zinc-700"
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    storedUserData.advancedFoodMode ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
           </CardContent>
         </Card>
 

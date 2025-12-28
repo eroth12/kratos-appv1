@@ -1,3 +1,195 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Plus, Dumbbell, Flame, Clock, Activity } from "lucide-react";
+import { format } from "date-fns";
+import {
+  fetchWorkouts,
+  fetchMachines,
+  createWorkout,
+  updateWorkout,
+  deleteWorkout,
+  Workout,
+} from "@/lib/workoutApi";
+import WorkoutForm from "@/components/workouts/WorkoutForm";
+import WorkoutCard from "@/components/workouts/WorkoutCard";
+import MachineCard from "@/components/workouts/MachineCard";
+
 export default function WorkoutsPage() {
-  return <h1 className="text-3xl font-bold">Workouts</h1>;
+  const queryClient = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);
+
+  // Fetch workouts
+  const { data: workouts = [], isLoading: workoutsLoading } = useQuery({
+    queryKey: ["workouts"],
+    queryFn: fetchWorkouts,
+  });
+
+  // Fetch machines
+  const { data: machines = [], isLoading: machinesLoading } = useQuery({
+    queryKey: ["machines"],
+    queryFn: fetchMachines,
+  });
+
+  // Create mutation
+  const createMutation = useMutation({
+    mutationFn: createWorkout,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workouts"] });
+      setShowForm(false);
+      setEditingWorkout(null);
+    },
+  });
+
+  // Update mutation
+  const updateMutation = useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Partial<Workout> }) =>
+      updateWorkout(id, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workouts"] });
+      setShowForm(false);
+      setEditingWorkout(null);
+    },
+  });
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: deleteWorkout,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workouts"] });
+    },
+  });
+
+  // Calculate summary stats
+  const totalWorkouts = workouts.length;
+  const totalCalories = workouts.reduce((sum, workout) => sum + workout.calories, 0);
+  const totalMinutes = workouts.reduce((sum, workout) => sum + workout.duration, 0);
+
+  // Last synced timestamp
+  const lastSynced = new Date();
+
+  const handleAddClick = () => {
+    setEditingWorkout(null);
+    setShowForm(true);
+  };
+
+  const handleEdit = (workout: Workout) => {
+    setEditingWorkout(workout);
+    setShowForm(true);
+  };
+
+  const handleDelete = (id: string) => {
+    deleteMutation.mutate(id);
+  };
+
+  const handleFormSubmit = (data: Omit<Workout, "id">) => {
+    if (editingWorkout) {
+      updateMutation.mutate({ id: editingWorkout.id, updates: data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleFormCancel = () => {
+    setShowForm(false);
+    setEditingWorkout(null);
+  };
+
+  return (
+    <div className="min-h-screen bg-black text-white p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-3xl font-bold mb-1">Workouts</h1>
+          <p className="text-zinc-400">Track your training sessions</p>
+        </div>
+        <button
+          onClick={handleAddClick}
+          className="h-12 w-12 rounded-xl bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 transition flex items-center justify-center shadow-lg"
+        >
+          <Plus className="w-6 h-6" />
+        </button>
+      </div>
+
+      {/* Last Synced */}
+      <p className="text-xs text-zinc-500 text-right">
+        Last synced: {format(lastSynced, "MMM d, yyyy 'at' h:mm a")}
+      </p>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className="rounded-xl bg-zinc-900/80 border border-zinc-800 p-4 text-center shadow-lg">
+          <Dumbbell className="w-6 h-6 mx-auto mb-2 text-red-500" />
+          <p className="text-2xl font-bold">{totalWorkouts}</p>
+          <p className="text-xs text-zinc-400 mt-1">Total Workouts</p>
+        </div>
+        <div className="rounded-xl bg-zinc-900/80 border border-zinc-800 p-4 text-center shadow-lg">
+          <Flame className="w-6 h-6 mx-auto mb-2 text-red-500" />
+          <p className="text-2xl font-bold">{totalCalories}</p>
+          <p className="text-xs text-zinc-400 mt-1">Calories</p>
+        </div>
+        <div className="rounded-xl bg-zinc-900/80 border border-zinc-800 p-4 text-center shadow-lg">
+          <Clock className="w-6 h-6 mx-auto mb-2 text-red-500" />
+          <p className="text-2xl font-bold">{totalMinutes}</p>
+          <p className="text-xs text-zinc-400 mt-1">Minutes</p>
+        </div>
+      </div>
+
+      {/* Workout Form */}
+      {showForm && (
+        <WorkoutForm
+          workout={editingWorkout}
+          onSubmit={handleFormSubmit}
+          onCancel={handleFormCancel}
+        />
+      )}
+
+      {/* Connected Machines Section */}
+      <div className="space-y-4">
+        <h2 className="text-xl font-semibold">Connected Machines</h2>
+        {machinesLoading ? (
+          <div className="text-center py-4 text-zinc-400 text-sm">Loading machines...</div>
+        ) : machines.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-sm text-zinc-400">No machines connected yet</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4">
+            {machines.map((machine) => (
+              <MachineCard key={machine.id} machine={machine} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Recent Workouts Section */}
+      <div className="space-y-4">
+        <h2 className="text-xl font-semibold">Recent Workouts</h2>
+        {workoutsLoading ? (
+          <div className="text-center py-8 text-zinc-400">Loading...</div>
+        ) : workouts.length === 0 ? (
+          <div className="rounded-xl bg-zinc-900/80 border border-zinc-800 p-8 text-center">
+            <Dumbbell className="w-12 h-12 mx-auto mb-4 text-zinc-600" />
+            <h3 className="text-lg font-semibold mb-2">No workouts yet</h3>
+            <p className="text-sm text-zinc-400">
+              Add your first workout to get started
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {workouts.map((workout) => (
+              <WorkoutCard
+                key={workout.id}
+                workout={workout}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

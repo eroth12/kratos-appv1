@@ -14,6 +14,7 @@ import {
 import RecoveryForm from "@/components/recovery/RecoveryForm";
 import RecoveryCard from "@/components/recovery/RecoveryCard";
 
+
 export default function RecoveryPage() {
   const queryClient = useQueryClient();
   const [showFoodForm, setShowFoodForm] = useState(false);
@@ -133,7 +134,8 @@ export default function RecoveryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white p-6">
+    <div className="flex min-h-[80vh] flex-col items-center justify-center space-y-8 text-center">
+      
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-3xl font-bold mb-2">Recovery</h1>

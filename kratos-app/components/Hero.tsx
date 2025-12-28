@@ -2,11 +2,11 @@ export default function Hero() {
   return (
     <section className="w-full py-32 px-6 text-center">
       <h1 className="text-5xl font-bold tracking-tight">
-        Kratos Training Platform
+        Kratos Training Application
       </h1>
 
       <p className="mt-6 text-lg text-zinc-600">
-        Strength training, recovery, and performance — all in one platform.
+        Train smarter, rest efficiently, and maximize your performance - all in one app.
       </p>
 
       <div className="mt-10">

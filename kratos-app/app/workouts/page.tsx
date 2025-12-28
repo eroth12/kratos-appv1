@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Dumbbell, Flame, Clock, Activity } from "lucide-react";
 import { format } from "date-fns";
+
 import {
   fetchWorkouts,
   fetchMachines,
@@ -98,7 +99,9 @@ export default function WorkoutsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white p-6 space-y-6">
+    <div className="flex min-h-[80vh] flex-col items-center justify-center space-y-8 text-center">
+      <div className="h-full w-full overflow-auto">
+        <div className="mx-auto w-full max-w-md px-4 py-6 space-y-6">
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
@@ -189,6 +192,8 @@ export default function WorkoutsPage() {
             ))}
           </div>
         )}
+      </div>
+        </div>
       </div>
     </div>
   );

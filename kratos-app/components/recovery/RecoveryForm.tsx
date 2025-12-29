@@ -15,7 +15,7 @@ interface RecoveryFormProps {
 export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: RecoveryFormProps) {
   const userData = getUserData();
   const [advancedMode, setAdvancedMode] = useState(userData.advancedFoodMode || false);
-  
+
   const convertToArray = (value: string | FoodItem[] | undefined): FoodItem[] => {
     if (Array.isArray(value)) return value;
     if (typeof value === "string" && value.trim()) {
@@ -105,7 +105,7 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const submitData: Partial<RecoveryLog> = {
       date: formData.date,
     };
@@ -150,12 +150,16 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
         <div>
           <label className="block text-sm font-medium mb-1">Date</label>
           <input
-            type="date"
+            type="text"
+            inputMode="numeric"
             value={formData.date}
+            onFocus={(e) => (e.target.type = "date")}
+            onBlur={(e) => (e.target.type = "text")}
             onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-            className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
+            className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white text-[16px] focus:outline-none focus:ring-2 focus:ring-red-600"
             required
           />
+
         </div>
 
         {type === "food" ? (

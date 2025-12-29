@@ -135,7 +135,7 @@ export default function RecoveryPage() {
 
   return (
     <div className="flex min-h-[80vh] flex-col items-center justify-center space-y-8 text-center">
-      
+
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-3xl font-bold mb-2">Recovery</h1>
@@ -149,7 +149,7 @@ export default function RecoveryPage() {
             onClick={handleLogFood}
             className="w-full h-16 rounded-xl bg-gradient-to-r from-red-600 to-red-700 text-white font-semibold hover:from-red-700 hover:to-red-800 transition"
           >
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-5 px-4">
               <Utensils className="w-5 h-5" />
               Log Food
             </div>

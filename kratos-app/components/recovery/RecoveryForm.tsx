@@ -12,6 +12,18 @@ interface RecoveryFormProps {
   onCancel: () => void;
 }
 
+type FormDataState = {
+  date: string;
+  breakfast?: string | FoodItem[];
+  lunch?: string | FoodItem[];
+  dinner?: string | FoodItem[];
+  snacks?: string | FoodItem[];
+  sleep_hours?: string | number;
+  sleep_quality?: string;
+  energy_level?: string | number;
+  soreness_level?: string | number;
+};
+
 export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: RecoveryFormProps) {
   const userData = getUserData();
   const [advancedMode, setAdvancedMode] = useState(userData.advancedFoodMode || false);
@@ -32,7 +44,7 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
     return "";
   };
 
-  const getInitialFormData = () => {
+  const getInitialFormData = (): FormDataState => {
     if (type === "food") {
       if (editingLog) {
         // If editing, use the existing data format based on advanced mode
@@ -66,20 +78,20 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
     } else {
       return {
         date: editingLog?.date || new Date().toISOString().split("T")[0],
-        sleep_hours: editingLog?.sleep_hours || "",
+        sleep_hours: editingLog?.sleep_hours?.toString() || "",
         sleep_quality: editingLog?.sleep_quality || "",
-        energy_level: editingLog?.energy_level || "",
-        soreness_level: editingLog?.soreness_level || "",
+        energy_level: editingLog?.energy_level?.toString() || "",
+        soreness_level: editingLog?.soreness_level?.toString() || "",
       };
     }
   };
 
-  const [formData, setFormData] = useState(getInitialFormData());
+  const [formData, setFormData] = useState<FormDataState>(getInitialFormData());
 
   // Update form data when editingLog or advancedMode changes
   useEffect(() => {
     setFormData(getInitialFormData());
-  }, [editingLog, advancedMode]);
+  }, [editingLog, advancedMode, type]);
 
   const addFoodItem = (meal: "breakfast" | "lunch" | "dinner" | "snacks") => {
     setFormData(prev => ({
@@ -155,7 +167,7 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
             value={formData.date}
             onFocus={(e) => (e.target.type = "date")}
             onBlur={(e) => (e.target.type = "text")}
-            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+            onChange={(e) => setFormData((prev) => ({ ...prev, date: e.target.value }))}
             className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white text-[16px] focus:outline-none focus:ring-2 focus:ring-red-600"
             required
           />
@@ -231,7 +243,7 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
                   <label className="block text-sm font-medium mb-1">Breakfast</label>
                   <textarea
                     value={typeof formData.breakfast === "string" ? formData.breakfast : ""}
-                    onChange={(e) => setFormData({ ...formData, breakfast: e.target.value })}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, breakfast: e.target.value }))}
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
                     rows={2}
                     placeholder="What did you eat for breakfast?"
@@ -241,7 +253,7 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
                   <label className="block text-sm font-medium mb-1">Lunch</label>
                   <textarea
                     value={typeof formData.lunch === "string" ? formData.lunch : ""}
-                    onChange={(e) => setFormData({ ...formData, lunch: e.target.value })}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, lunch: e.target.value }))}
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
                     rows={2}
                     placeholder="What did you eat for lunch?"
@@ -251,7 +263,7 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
                   <label className="block text-sm font-medium mb-1">Dinner</label>
                   <textarea
                     value={typeof formData.dinner === "string" ? formData.dinner : ""}
-                    onChange={(e) => setFormData({ ...formData, dinner: e.target.value })}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, dinner: e.target.value }))}
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
                     rows={2}
                     placeholder="What did you eat for dinner?"
@@ -261,7 +273,7 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
                   <label className="block text-sm font-medium mb-1">Snacks</label>
                   <textarea
                     value={typeof formData.snacks === "string" ? formData.snacks : ""}
-                    onChange={(e) => setFormData({ ...formData, snacks: e.target.value })}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, snacks: e.target.value }))}
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
                     rows={2}
                     placeholder="Any snacks?"
@@ -279,8 +291,8 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
                 min="0"
                 max="24"
                 step="0.5"
-                value={formData.sleep_hours}
-                onChange={(e) => setFormData({ ...formData, sleep_hours: e.target.value })}
+                value={formData.sleep_hours || ""}
+                onChange={(e) => setFormData((prev) => ({ ...prev, sleep_hours: e.target.value }))}
                 className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
                 placeholder="Hours of sleep"
               />
@@ -288,8 +300,8 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
             <div>
               <label className="block text-sm font-medium mb-1">Sleep Quality</label>
               <select
-                value={formData.sleep_quality}
-                onChange={(e) => setFormData({ ...formData, sleep_quality: e.target.value })}
+                value={formData.sleep_quality || ""}
+                onChange={(e) => setFormData((prev) => ({ ...prev, sleep_quality: e.target.value }))}
                 className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
               >
                 <option value="">Select quality</option>
@@ -305,8 +317,8 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
                 type="number"
                 min="1"
                 max="10"
-                value={formData.energy_level}
-                onChange={(e) => setFormData({ ...formData, energy_level: e.target.value })}
+                value={formData.energy_level || ""}
+                onChange={(e) => setFormData((prev) => ({ ...prev, energy_level: e.target.value }))}
                 className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
                 placeholder="1-10"
               />
@@ -317,8 +329,8 @@ export default function RecoveryForm({ type, editingLog, onSubmit, onCancel }: R
                 type="number"
                 min="1"
                 max="10"
-                value={formData.soreness_level}
-                onChange={(e) => setFormData({ ...formData, soreness_level: e.target.value })}
+                value={formData.soreness_level || ""}
+                onChange={(e) => setFormData((prev) => ({ ...prev, soreness_level: e.target.value }))}
                 className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
                 placeholder="1-10"
               />

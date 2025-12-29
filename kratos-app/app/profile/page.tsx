@@ -12,6 +12,13 @@ import {
     X
 } from "lucide-react";
 
+import {
+    Avatar,
+    AvatarImage,
+    AvatarFallback,
+} from "@/components/ui/avatar";
+
+
 
 function StatCard({
     label,
@@ -228,6 +235,16 @@ function PRCard({
 }
 
 export default function ProfilePage() {
+
+    const getInitials = () => {
+        const first = storedUserData.firstName || "";
+        const last = storedUserData.lastName || "";
+        if (first && last) return `${first[0]}${last[0]}`.toUpperCase();
+        if (first) return first[0].toUpperCase();
+        if (storedUserData.email) return storedUserData.email[0].toUpperCase();
+        return "U";
+    };
+
     // Use state to avoid hydration mismatch
     const [storedUserData, setStoredUserData] = useState<{
         email?: string;
@@ -407,8 +424,20 @@ export default function ProfilePage() {
     return (
         <div className="min-h-screen bg-black text-white">
             <div className="mx-auto w-full max-w-md px-6 py-8 space-y-6">
-                {/* Header removed - moved to Settings page */}
-                <h1 className="text-2xl font-extrabold text-white">Welcome, {storedUserData.firstName}</h1>
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                    <h1 className="text-2xl font-extrabold text-white">Welcome, {storedUserData.firstName}</h1>
+                    {isClient && (
+                        <Avatar className="h-18 w-18 border-2 border-red-600">
+                            {storedUserData.profilePicture ? (
+                                <AvatarImage src={storedUserData.profilePicture} alt="Profile" />
+                            ) : null}
+                            <AvatarFallback className="bg-zinc-900 text-white text-lg font-bold">
+                                {getInitials()}
+                            </AvatarFallback>
+                        </Avatar>
+                    )}
+                </div>
 
                 {/* Stats */}
                 {/* Stats + Change Objectives

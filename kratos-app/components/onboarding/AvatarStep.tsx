@@ -5,6 +5,14 @@ import { Camera } from "lucide-react";
 import { useRouter } from "next/navigation";
 import ImageCropModal from "./ImageCropModal";
 import { saveUserData, getUserData } from "@/lib/userStorage";
+import { useEffect } from "react";
+
+const [mounted, setMounted] = useState(false);
+
+useEffect(() => {
+    setMounted(true);
+}, []);
+
 
 export default function AvatarStep() {
     const router = useRouter();
@@ -104,7 +112,7 @@ export default function AvatarStep() {
 
             <div className="flex justify-center">
                 <div className="h-32 w-32 overflow-hidden rounded-full bg-zinc-800">
-                    {image && (
+                    {mounted && image && (
                         <img
                             src={image}
                             alt="avatar"
@@ -133,7 +141,7 @@ export default function AvatarStep() {
                     Choose profile picture
                 </button>
 
-                {image && (
+                {mounted && image && (
                     <button
                         type="button"
                         onClick={handleRecropPicture}
@@ -145,7 +153,7 @@ export default function AvatarStep() {
             </div>
 
             {/* CONTINUE / SKIP */}
-            {image ? (
+            {mounted && image ? (
                 <button
                     onClick={() => router.push("/profile")}
                     className="mx-auto h-16 w-full max-w-sm rounded-full bg-red-600 text-2xl font-bold text-white ring-4 ring-yellow-400 hover:bg-red-700 active:bg-red-800 transition"

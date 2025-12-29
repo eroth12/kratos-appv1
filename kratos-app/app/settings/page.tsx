@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { getUserData, saveUserData } from "@/lib/userStorage";
 import type { UserData } from "@/lib/userStorage";
 import {
@@ -19,6 +20,8 @@ import { LogOut, Save, User, Camera, Settings } from "lucide-react";
 import ImageCropModal from "@/components/onboarding/ImageCropModal";
 
 export default function SettingsPage() {
+  const router = useRouter();
+
   // Use state to avoid hydration mismatch
   const [storedUserData, setStoredUserData] = useState<UserData>({});
   const [isClient, setIsClient] = useState(false);
@@ -202,7 +205,7 @@ export default function SettingsPage() {
         <h1 className="text-3xl font-bold">Settings</h1>
 
         {/* Top Profile Header (moved here) */}
-        <div className="flex flex-col items-center gap-2 pb-4">
+        <div className="flex flex-col items-center gap-1 pb-1">
           <div className="relative">
             <Avatar className="h-24 w-24 border-2 border-red-600">
               {formData.profile_picture && (
@@ -233,20 +236,25 @@ export default function SettingsPage() {
             />
           </div>
 
-          <div className="text-center">
-            <h2 className="text-xl font-semibold">{fullName || user.username}</h2>
-            <p className="text-zinc-400 text-sm">{user.email}</p>
-          </div>
-
           {formData.profile_picture && (
             <button
               type="button"
               onClick={handleRecropPicture}
-              className="text-sm text-zinc-400 hover:text-red-600 transition-colors cursor-pointer"
+              className="mt-.5 text-sm text-zinc-400 hover:text-red-600 transition-colors"
             >
               Recrop Picture
             </button>
           )}
+
+          <div className="mt-2 text-center">
+            <h2 className="text-xl font-semibold">
+              {fullName || user.username}
+            </h2>
+            <p className="text-zinc-400 text-sm">
+              {user.email}
+            </p>
+          </div>
+
 
         </div>
 
@@ -555,20 +563,30 @@ export default function SettingsPage() {
             <CardTitle className="text-white text-xl">Account</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div>
                 <p className="text-sm text-zinc-400 mb-1">Username</p>
                 <p className="text-white">{user.username}</p>
               </div>
-              {/* Email is shown at top of settings */}
+
+              <div>
+                <p className="text-sm text-zinc-400 mb-1">Email</p>
+                <p className="text-white">{user.email}</p>
+              </div>
             </div>
+
             <Button
               variant="outline"
               className="w-full border-red-600 text-red-600 hover:bg-red-600 hover:text-white h-12 rounded-2xl"
+              onClick={() => {
+                localStorage.clear();          // remove user session data
+                router.push("/sign-in");       // or "/login" if that’s your route
+              }}
             >
               <LogOut className="w-4 h-4 mr-2" />
               Log Out
             </Button>
+
           </CardContent>
         </Card>
       </div>

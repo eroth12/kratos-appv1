@@ -55,10 +55,13 @@ export default function ImageCropModal({ imageSrc, onCancel, onSave }: Props) {
             crop={crop}
             zoom={zoom}
             aspect={1}
+            cropShape="round"   // ← ADD THIS
+            showGrid={false}    // ← optional, cleaner
             onCropChange={setCrop}
             onZoomChange={setZoom}
             onCropComplete={onCropComplete}
           />
+
         </div>
 
         <input
@@ -74,7 +77,7 @@ export default function ImageCropModal({ imageSrc, onCancel, onSave }: Props) {
         <div className="mt-4 flex gap-2">
           <button
             onClick={onCancel}
-            className="flex-1 rounded-lg border p-2"
+            className="flex-1 rounded-lg border p-2 text-black"
           >
             Cancel
           </button>

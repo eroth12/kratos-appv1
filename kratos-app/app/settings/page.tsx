@@ -122,7 +122,7 @@ export default function SettingsPage() {
   }
 
 
-  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -132,15 +132,20 @@ export default function SettingsPage() {
     }
 
     const reader = new FileReader();
-
-    reader.onloadend = async () => {
+    reader.onloadend = () => {
       const base64 = reader.result as string;
       if (!base64) return;
 
-      const resized = await resizeImage(base64, 512, 0.7);
+      // open crop modal immediately
+      setSelectedImage(base64);
+      setShowCropModal(true);
 
-      saveUserData({ profilePicture: resized });
-      setFormData(prev => ({ ...prev, profile_picture: resized }));
+      // store original for future recrop
+      saveUserData({ originalProfilePicture: base64 });
+      setStoredUserData(prev => ({
+        ...prev,
+        originalProfilePicture: base64,
+      }));
     };
 
     reader.readAsDataURL(file);
@@ -151,13 +156,23 @@ export default function SettingsPage() {
   };
 
 
-  const handleCropSave = (croppedImage: string) => {
-    setFormData({ ...formData, profile_picture: croppedImage });
-    // Save profile picture to localStorage
-    saveUserData({ profilePicture: croppedImage });
+
+  const handleCropSave = async (croppedImage: string) => {
+    const resized = await resizeImage(croppedImage, 512, 0.7);
+
+    saveUserData({ profilePicture: resized });
+
+    setFormData(prev => ({ ...prev, profile_picture: resized }));
+    setStoredUserData(prev => ({
+      ...prev,
+      profilePicture: resized,
+    }));
+
     setShowCropModal(false);
     setSelectedImage("");
   };
+
+
 
   const handleCropCancel = () => {
     setShowCropModal(false);

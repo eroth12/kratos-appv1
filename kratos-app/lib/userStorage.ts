@@ -1,19 +1,27 @@
 // Utility functions for storing and retrieving user data in localStorage
 
-export interface UserData {
-  email: string;
+export type UserData = {
+  email?: string;
   firstName?: string;
   lastName?: string;
   username?: string;
 
-  // Cropped image (used everywhere in UI)
-  profilePicture?: string;
+  age?: string;
+  sex?: string;
+  height_ft?: string;
+  height_in?: string;
+  weight?: string;
+  experience?: string;
+  activity_level?: string;
+  body_fat?: string;
+  units?: "us" | "metric";
 
-  // Original image (used ONLY for recropping)
+  profilePicture?: string;
   originalProfilePicture?: string;
 
   advancedFoodMode?: boolean;
-}
+};
+
 
 const USER_DATA_KEY = "kratos_user_data";
 

@@ -1,5 +1,5 @@
 "use client";
-
+import { saveUserData } from "@/lib/userStorage";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -39,9 +39,21 @@ export default function AboutYouStep({ onNext }: Props) {
 
 
     function onSubmit(data: FormData) {
-        console.log("ABOUT YOU:", { ...data, units });
+        saveUserData({
+            age: data.age,
+            sex: data.sex,
+            height_ft: data.heightFt,
+            height_in: data.heightIn,
+            weight: data.weight,
+            experience: data.experience,
+            activity_level: data.activityLevel,
+            body_fat: data.bodyFat ?? "",
+            units,
+        });
+
         router.push("/onboarding/avatar");
     }
+
 
     return (
         <form

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { getUserData, saveUserData } from "@/lib/userStorage";
+import type { UserData } from "@/lib/userStorage";
 import {
   Card,
   CardContent,
@@ -15,19 +17,12 @@ import {
 } from "@/components/ui/avatar";
 import { LogOut, Save, User, Camera, Settings } from "lucide-react";
 import ImageCropModal from "@/components/onboarding/ImageCropModal";
-import { getUserData, saveUserData } from "@/lib/userStorage";
 
 export default function SettingsPage() {
   // Use state to avoid hydration mismatch
-  const [storedUserData, setStoredUserData] = useState<{
-    email?: string;
-    firstName?: string;
-    lastName?: string;
-    username?: string;
-    profilePicture?: string;
-  }>({});
+  const [storedUserData, setStoredUserData] = useState<UserData>({});
   const [isClient, setIsClient] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     height_ft: "",
     height_in: "",
@@ -55,10 +50,21 @@ export default function SettingsPage() {
     setIsClient(true);
     const userData = getUserData();
     setStoredUserData(userData);
-    if (userData.profilePicture) {
-      setFormData(prev => ({ ...prev, profile_picture: userData.profilePicture || "" }));
-    }
+
+    setFormData(prev => ({
+      ...prev,
+      age: userData.age || "",
+      sex: userData.sex || "",
+      height_ft: userData.height_ft || "",
+      height_in: userData.height_in || "",
+      weight: userData.weight || "",
+      experience: userData.experience || "",
+      activity_level: userData.activity_level || "",
+      body_fat: userData.body_fat || "",
+      profile_picture: userData.profilePicture || "",
+    }));
   }, []);
+
 
   // Get user data from state
   const user = {
@@ -450,10 +456,14 @@ export default function SettingsPage() {
               )}
             </div>
 
-            <Button className="w-full bg-red-600 hover:bg-red-700 h-12 rounded-2xl mt-6 text-lg">
+            <Button
+              className="w-full bg-red-600 hover:bg-red-700 h-12 rounded-2xl mt-6 text-lg"
+              onClick={() => saveUserData(formData)}
+            >
               <Save className="w-6 h-6 mr-2" />
               Save Changes
             </Button>
+
           </CardContent>
         </Card>
 
@@ -479,14 +489,12 @@ export default function SettingsPage() {
                   saveUserData({ advancedFoodMode: newValue });
                   setStoredUserData({ ...storedUserData, advancedFoodMode: newValue });
                 }}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  storedUserData.advancedFoodMode ? "bg-red-600" : "bg-zinc-700"
-                }`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${storedUserData.advancedFoodMode ? "bg-red-600" : "bg-zinc-700"
+                  }`}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    storedUserData.advancedFoodMode ? "translate-x-6" : "translate-x-1"
-                  }`}
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${storedUserData.advancedFoodMode ? "translate-x-6" : "translate-x-1"
+                    }`}
                 />
               </button>
             </div>

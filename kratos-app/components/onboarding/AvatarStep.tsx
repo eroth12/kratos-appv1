@@ -127,11 +127,7 @@ export default function AvatarStep() {
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-<<<<<<< Updated upstream
                     className="mx-auto flex h-14 w-full max-w-xs items-center justify-center gap-2 rounded-full bg-red-600 text-lg font-semibold text-white hover:bg-red-700 active:bg-red-800 transition"
-=======
-                    className="mx-auto flex h-14 w-full max-w-lg items-center justify-center gap-2 rounded-full bg-red-600 text-lg font-semibold text-white hover:bg-red-700 active:bg-red-800 transition"
->>>>>>> Stashed changes
                 >
                     <Camera className="h-7 w-7" />
                     Choose profile picture

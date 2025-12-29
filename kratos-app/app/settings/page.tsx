@@ -72,6 +72,10 @@ export default function SettingsPage() {
     email: storedUserData.email || "",
   };
 
+  const fullName = storedUserData.firstName && storedUserData.lastName
+    ? `${storedUserData.firstName} ${storedUserData.lastName}`
+    : storedUserData.firstName || storedUserData.username || storedUserData.email?.split("@")[0] || "";
+
 
   const getInitials = () => {
     const firstName = storedUserData.firstName || "";
@@ -197,7 +201,56 @@ export default function SettingsPage() {
       <div className="mx-auto max-w-md px-6 py-8 space-y-6">
         <h1 className="text-3xl font-bold">Settings</h1>
 
-        {/* Profile */}
+        {/* Top Profile Header (moved here) */}
+        <div className="flex flex-col items-center gap-2 pb-4">
+          <div className="relative">
+            <Avatar className="h-24 w-24 border-2 border-red-600">
+              {formData.profile_picture && (
+                <AvatarImage src={formData.profile_picture} />
+              )}
+              <AvatarFallback className="bg-red-600 text-white text-2xl font-bold">
+                {getInitials()}
+              </AvatarFallback>
+            </Avatar>
+
+            {/* small '+' button attached to avatar */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Change profile picture"
+              className="absolute -right-2 -bottom-1 h-8 w-8 rounded-full bg-red-600 text-white flex items-center justify-center border-2 border-black shadow-md hover:bg-red-700"
+            >
+              <span className="text-lg font-bold leading-none">+</span>
+            </button>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageSelect}
+              className="hidden"
+              id="profile-picture-input"
+            />
+          </div>
+
+          <div className="text-center">
+            <h2 className="text-xl font-semibold">{fullName || user.username}</h2>
+            <p className="text-zinc-400 text-sm">{user.email}</p>
+          </div>
+
+          {formData.profile_picture && (
+            <button
+              type="button"
+              onClick={handleRecropPicture}
+              className="text-sm text-zinc-400 hover:text-red-600 transition-colors cursor-pointer"
+            >
+              Recrop Picture
+            </button>
+          )}
+
+        </div>
+
+        {/* Profile card starts below (avatar removed from original card) */}
         <Card className="bg-zinc-900/80 border-zinc-800">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-white text-xl">
@@ -207,46 +260,6 @@ export default function SettingsPage() {
           </CardHeader>
 
           <CardContent className="space-y-4">
-            <div className="flex flex-col items-center gap-4 pb-4 border-b border-zinc-800">
-              <Avatar className="h-24 w-24 border-2 border-red-600">
-                {formData.profile_picture && (
-                  <AvatarImage src={formData.profile_picture} />
-                )}
-                <AvatarFallback className="bg-red-600 text-white text-2xl font-bold">
-                  {getInitials()}
-                </AvatarFallback>
-              </Avatar>
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImageSelect}
-                className="hidden"
-                id="profile-picture-input"
-              />
-              <div className="flex flex-col items-center gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Camera className="w-4 h-4 mr-2" />
-                  Change Picture
-                </Button>
-
-                {formData.profile_picture && (
-                  <button
-                    type="button"
-                    onClick={handleRecropPicture}
-                    className="text-sm text-zinc-400 hover:text-red-600 transition-colors cursor-pointer"
-                  >
-                    Recrop Picture
-                  </button>
-                )}
-              </div>
-            </div>
 
             {/* HEIGHT */}
             <div className="grid grid-cols-2 gap-3">
@@ -547,10 +560,7 @@ export default function SettingsPage() {
                 <p className="text-sm text-zinc-400 mb-1">Username</p>
                 <p className="text-white">{user.username}</p>
               </div>
-              <div>
-                <p className="text-sm text-zinc-400 mb-1">Email</p>
-                <p className="text-white">{user.email}</p>
-              </div>
+              {/* Email is shown at top of settings */}
             </div>
             <Button
               variant="outline"

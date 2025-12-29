@@ -200,16 +200,19 @@ function PRCard({
 }) {
     return (
         <div className="rounded-2xl bg-red-800 border border-red-900 shadow-md p-4">
-            <p className="text-lg text-white font-semibold text-center mb-2">{name}</p>
-            <div className="flex justify-center">
-                <p className="text-2xl font-black text-white mb-3 whitespace-nowrap">
-                    {value}
-                </p>
+            <div className="flex items-center justify-center mb-3">
+                <div className="p-3 bg-zinc-950 rounded-xl">
+                    <Icon className="w-8 h-8 text-white" />
+                </div>
             </div>
 
+            <p className="text-lg text-white font-semibold text-center mb-2">{name}</p>
+            <div className="flex justify-center">
+                <p className="text-2xl font-black text-white mb-3 whitespace-nowrap">{value}</p>
+            </div>
 
             {prediction && (
-                <div className="pt-3 border-t border-red-600">
+                <div className="pt-3 border-t border-white/75">
                     <p className="text-[10px] font-bold text-yellow-300 uppercase tracking-wider text-center whitespace-nowrap mb-2">
                         AI PREDICTION
                     </p>
@@ -404,31 +407,14 @@ export default function ProfilePage() {
     return (
         <div className="min-h-screen bg-black text-white">
             <div className="mx-auto w-full max-w-md px-6 py-8 space-y-6">
-                {/* Header */}
-                <div className="flex items-center gap-4">
-                    <div className="h-20 w-20 rounded-full border-2 border-red-600 shadow-xl shadow-red-600/20 bg-zinc-900 flex items-center justify-center overflow-hidden">
-                        {isClient && storedUserData.profilePicture ? (
-                            <img
-                                src={storedUserData.profilePicture}
-                                alt="Profile"
-                                className="h-full w-full object-cover"
-                            />
-                        ) : (
-                            <span className="text-2xl font-bold">
-                                {user.full_name.split(" ").map(n => n[0]).join("").toUpperCase() || "U"}
-                            </span>
-                        )}
-                    </div>
-                    <div>
-                        <h1 className="text-2xl font-bold">{user.full_name}</h1>
-                        <p className="text-zinc-400">{user.email}</p>
-                    </div>
-                </div>
+                {/* Header removed - moved to Settings page */}
+                <h1 className="text-2xl font-extrabold text-white">Welcome, {storedUserData.firstName}</h1>
 
                 {/* Stats */}
-                {/* Stats + Change Objectives */}
+                {/* Stats + Change Objectives
+                div className="rounded-2xl bg-zinc-900/80 backdrop-blur border border-zinc-800 shadow-md p-4" */}
                 <div className="space-y-1">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3 rounded-2xl bg-zinc-900/80 backdrop-blur border border-zinc-800 shadow-md p-4">
                         {visibleObjectives.map((s, idx) => {
                             const isLastSingle =
                                 visibleObjectives.length % 2 === 1 &&

@@ -51,7 +51,7 @@ export default function AboutYouStep({ onNext }: Props) {
             units,
         });
 
-        router.push("/onboarding/avatar");
+        router.push("/onboarding/prs");
     }
 
 

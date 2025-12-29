@@ -20,6 +20,16 @@ export type UserData = {
   originalProfilePicture?: string;
 
   advancedFoodMode?: boolean;
+
+  // Personal Records
+  benchPR?: string;
+  squatPR?: string;
+  deadliftPR?: string;
+
+  // Goals
+  benchGoal?: string;
+  squatGoal?: string;
+  deadliftGoal?: string;
 };
 
 

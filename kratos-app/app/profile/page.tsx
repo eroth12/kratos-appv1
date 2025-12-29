@@ -1,14 +1,15 @@
 "use client";
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
-import { getUserData } from "@/lib/userStorage";
+import { getUserData, saveUserData } from "@/lib/userStorage";
 import {
     Trophy,
     Dumbbell,
     Flame,
     Clock,
     TrendingUp,
-    Target
+    Target,
+    X
 } from "lucide-react";
 
 
@@ -186,37 +187,39 @@ function BarbellIcon({ className }: { className?: string }) {
 
 function PRCard({
     name,
-    current,
+    value,
     prediction,
     weeks,
     Icon,
 }: {
     name: string;
-    current: string;
-    prediction: string;
-    weeks: number;
+    value: string;
+    prediction: string | null;
+    weeks: number | null;
     Icon: React.ComponentType<{ className?: string }>;
 }) {
-
     return (
         <div className="rounded-2xl bg-red-800 border border-red-900 shadow-md p-4">
-            <div className="flex items-center justify-center mb-3">
-                <div className="p-3 bg-zinc-950 rounded-xl">
-                    <Icon className="w-8 h-8 text-white" />
-                </div>
-            </div>
-
             <p className="text-lg text-white font-semibold text-center mb-2">{name}</p>
-            <p className="text-2xl font-black text-white text-center mb-3">{current}</p>
-
-            <div className="pt-3 border-t border-white/75">
-                <p className="text-[10px] font-bold text-yellow-300 uppercase tracking-wider text-center whitespace-nowrap mb-2">
-                    AI Prediction
+            <div className="flex justify-center">
+                <p className="text-2xl font-black text-white mb-3 whitespace-nowrap">
+                    {value}
                 </p>
-                <p className="text-xs text-white text-center mb-1">On track for:</p>
-                <p className="text-lg font-bold text-white text-center">{prediction}</p>
-                <p className="text-xs text-white text-center mt-1">in {weeks} weeks!</p>
             </div>
+
+
+            {prediction && (
+                <div className="pt-3 border-t border-red-600">
+                    <p className="text-[10px] font-bold text-yellow-300 uppercase tracking-wider text-center whitespace-nowrap mb-2">
+                        AI PREDICTION
+                    </p>
+                    <p className="text-xs text-white text-center mb-1">On track for:</p>
+                    <p className="text-lg font-bold text-white text-center whitespace-nowrap">{prediction}</p>
+                    {weeks !== null && (
+                        <p className="text-xs text-white text-center mt-1">in {weeks} weeks!</p>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
@@ -229,18 +232,36 @@ export default function ProfilePage() {
         lastName?: string;
         username?: string;
         profilePicture?: string;
+        benchPR?: string;
+        squatPR?: string;
+        deadliftPR?: string;
+        benchGoal?: string;
+        squatGoal?: string;
+        deadliftGoal?: string;
     }>({});
     const [isClient, setIsClient] = useState(false);
+    const [showGoalsModal, setShowGoalsModal] = useState(false);
+    const [goalsForm, setGoalsForm] = useState({
+        benchGoal: "",
+        squatGoal: "",
+        deadliftGoal: "",
+    });
 
     // Load user data only on client side
     useEffect(() => {
         setIsClient(true);
-        setStoredUserData(getUserData());
+        const data = getUserData();
+        setStoredUserData(data);
+        setGoalsForm({
+            benchGoal: data.benchGoal || "",
+            squatGoal: data.squatGoal || "",
+            deadliftGoal: data.deadliftGoal || "",
+        });
     }, []);
 
     const user = {
-        full_name: storedUserData.firstName && storedUserData.lastName 
-            ? `${storedUserData.firstName} ${storedUserData.lastName}` 
+        full_name: storedUserData.firstName && storedUserData.lastName
+            ? `${storedUserData.firstName} ${storedUserData.lastName}`
             : storedUserData.firstName || storedUserData.username || "User",
         email: storedUserData.email || "",
     };
@@ -312,29 +333,71 @@ export default function ProfilePage() {
     const start = new Date(today);
     start.setDate(today.getDate() - today.getDay());
 
-    const prs = [
-        {
-            name: "Bench",
-            current: "285 lbs",
-            prediction: "290 lbs",
-            weeks: 2,
-            icon: BenchIcon,
-        },
-        {
-            name: "Squat",
-            current: "315 lbs",
-            prediction: "405 lbs",
-            weeks: 3,
-            icon: SquatIcon,
-        },
-        {
-            name: "Deadlift",
-            current: "405 lbs",
-            prediction: "495 lbs",
-            weeks: 6,
-            icon: BarbellIcon,
-        },
-    ];
+    // Calculate weeks prediction (mock calculation - can be replaced with real AI)
+    const calculateWeeks = (current: number, goal: number): number => {
+        const diff = goal - current;
+        if (diff <= 0) return 0;
+        // Rough estimate: ~10-15 lbs per month for most people
+        return Math.ceil((diff / 12) * 4); // Convert to weeks
+    };
+
+    // Get PRs from stored data - returns both current PRs and PR goals
+    const getPRs = () => {
+        const benchPR = storedUserData.benchPR || "";
+        const squatPR = storedUserData.squatPR || "";
+        const deadliftPR = storedUserData.deadliftPR || "";
+
+        const benchGoal = storedUserData.benchGoal || "";
+        const squatGoal = storedUserData.squatGoal || "";
+        const deadliftGoal = storedUserData.deadliftGoal || "";
+
+        // Current PRs
+        const currentPRs = [
+            {
+                name: "Bench",
+                value: benchPR ? `${benchPR} lbs` : "Not set",
+                prediction: benchGoal && benchPR ? `${benchGoal} lbs` : null,
+                weeks: benchGoal && benchPR ? calculateWeeks(Number(benchPR) || 0, Number(benchGoal) || 0) : null,
+                icon: BenchIcon,
+            },
+            {
+                name: "Squat",
+                value: squatPR ? `${squatPR} lbs` : "Not set",
+                prediction: squatGoal && squatPR ? `${squatGoal} lbs` : null,
+                weeks: squatGoal && squatPR ? calculateWeeks(Number(squatPR) || 0, Number(squatGoal) || 0) : null,
+                icon: SquatIcon,
+            },
+            {
+                name: "Deadlift",
+                value: deadliftPR ? `${deadliftPR} lbs` : "Not set",
+                prediction: deadliftGoal && deadliftPR ? `${deadliftGoal} lbs` : null,
+                weeks: deadliftGoal && deadliftPR ? calculateWeeks(Number(deadliftPR) || 0, Number(deadliftGoal) || 0) : null,
+                icon: BarbellIcon,
+            },
+        ];
+
+        // PR Goals (for the second row)
+
+
+        return { currentPRs };
+    };
+
+    const { currentPRs } = getPRs();
+
+    const handleSaveGoals = () => {
+        saveUserData({
+            benchGoal: goalsForm.benchGoal,
+            squatGoal: goalsForm.squatGoal,
+            deadliftGoal: goalsForm.deadliftGoal,
+        });
+        setStoredUserData((prev) => ({
+            ...prev,
+            benchGoal: goalsForm.benchGoal,
+            squatGoal: goalsForm.squatGoal,
+            deadliftGoal: goalsForm.deadliftGoal,
+        }));
+        setShowGoalsModal(false);
+    };
 
 
 
@@ -345,9 +408,9 @@ export default function ProfilePage() {
                 <div className="flex items-center gap-4">
                     <div className="h-20 w-20 rounded-full border-2 border-red-600 shadow-xl shadow-red-600/20 bg-zinc-900 flex items-center justify-center overflow-hidden">
                         {isClient && storedUserData.profilePicture ? (
-                            <img 
-                                src={storedUserData.profilePicture} 
-                                alt="Profile" 
+                            <img
+                                src={storedUserData.profilePicture}
+                                alt="Profile"
                                 className="h-full w-full object-cover"
                             />
                         ) : (
@@ -468,19 +531,32 @@ export default function ProfilePage() {
                     </h2>
 
 
+                    {/* Current PRs Row */}
                     <div className="grid grid-cols-3 gap-3">
-                        {prs.map((p) => (
+                        {currentPRs.map((p) => (
                             <PRCard
                                 key={p.name}
                                 name={p.name}
-                                current={p.current}
+                                value={p.value}
                                 prediction={p.prediction}
                                 weeks={p.weeks}
                                 Icon={p.icon}
                             />
-
                         ))}
                     </div>
+
+
+
+                    {/* Change Goals Button */}
+                    <button
+                        onClick={() => setShowGoalsModal(true)}
+                        className="w-full rounded-xl bg-zinc-900/80 border border-zinc-800 p-4 text-white hover:bg-zinc-800 transition"
+                    >
+                        <div className="flex items-center justify-center gap-2">
+                            <Target className="w-5 h-5 text-red-500" />
+                            <span className="font-semibold">Change Goals</span>
+                        </div>
+                    </button>
                 </div>
 
                 {/* Machine Analytics placeholder (next piece) */}
@@ -491,6 +567,85 @@ export default function ProfilePage() {
                     </div>
                 </div>
             </div>
+            {/* Goals Modal */}
+            {showGoalsModal && (
+                <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-6">
+                    <div className="w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-800 p-6 space-y-4">
+                        <div className="flex items-center justify-between mb-4">
+                            <h2 className="text-xl font-semibold">Set Your Goals</h2>
+                            <button
+                                onClick={() => setShowGoalsModal(false)}
+                                className="text-zinc-400 hover:text-white"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-2 text-white">
+                                    Bench Press Goal (lbs)
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={goalsForm.benchGoal}
+                                    onChange={(e) => setGoalsForm((prev) => ({ ...prev, benchGoal: e.target.value }))}
+                                    className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
+                                    placeholder="e.g., 300"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium mb-2 text-white">
+                                    Squat Goal (lbs)
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={goalsForm.squatGoal}
+                                    onChange={(e) => setGoalsForm((prev) => ({ ...prev, squatGoal: e.target.value }))}
+                                    className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
+                                    placeholder="e.g., 400"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium mb-2 text-white">
+                                    Deadlift Goal (lbs)
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={goalsForm.deadliftGoal}
+                                    onChange={(e) => setGoalsForm((prev) => ({ ...prev, deadliftGoal: e.target.value }))}
+                                    className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
+                                    placeholder="e.g., 500"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex gap-3 pt-4">
+                            <button
+                                onClick={() => setShowGoalsModal(false)}
+                                className="flex-1 h-12 rounded-xl border border-zinc-700 bg-zinc-800 text-white hover:bg-zinc-700"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSaveGoals}
+                                className="flex-1 h-12 rounded-xl bg-red-600 text-white hover:bg-red-700"
+                            >
+                                Save Goals
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {showObjectivePicker && (
                 <div className="fixed inset-0 z-50 bg-black/70 flex items-end">
                     {/* center to same width as page */}
@@ -556,3 +711,4 @@ export default function ProfilePage() {
         </div>
     );
 }
+

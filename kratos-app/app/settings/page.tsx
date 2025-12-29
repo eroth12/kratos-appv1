@@ -532,11 +532,11 @@ export default function SettingsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-white">Advanced Food Mode</p>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Track specific food items with amounts and weights
+                  Track specific food items with amounts, weights, and units
                 </p>
               </div>
               <button

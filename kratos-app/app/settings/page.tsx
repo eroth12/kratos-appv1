@@ -88,48 +88,68 @@ export default function SettingsPage() {
     return "U";
   };
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) {
-      return;
-    }
 
-    // Validate file type
+  function resizeImage(
+    base64: string,
+    maxSize = 512,
+    quality = 0.7
+  ): Promise<string> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.src = base64;
+
+      img.onload = () => {
+        let { width, height } = img;
+
+        if (width > height && width > maxSize) {
+          height = (height * maxSize) / width;
+          width = maxSize;
+        } else if (height > maxSize) {
+          width = (width * maxSize) / height;
+          height = maxSize;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(img, 0, 0, width, height);
+
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+    });
+  }
+
+
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
     if (!file.type.startsWith("image/")) {
       alert("Please select an image file");
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
       return;
     }
 
     const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = reader.result as string;
-      if (result) {
-        // Store the original image for future recropping
-        saveUserData({ originalProfilePicture: result });
-        setSelectedImage(result);
-        setShowCropModal(true);
-      }
+
+    reader.onloadend = async () => {
+      const base64 = reader.result as string;
+      if (!base64) return;
+
+      const resized = await resizeImage(base64, 512, 0.7);
+
+      saveUserData({ profilePicture: resized });
+      setFormData(prev => ({ ...prev, profile_picture: resized }));
     };
-    reader.onerror = () => {
-      console.error("Error reading file");
-      alert("Error reading image file. Please try again.");
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-    };
+
     reader.readAsDataURL(file);
 
-    // Reset the input value so the same file can be selected again
-    // Do this after a small delay to ensure the file is processed
-    setTimeout(() => {
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-    }, 100);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
+
 
   const handleCropSave = (croppedImage: string) => {
     setFormData({ ...formData, profile_picture: croppedImage });

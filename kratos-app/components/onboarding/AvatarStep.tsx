@@ -96,7 +96,8 @@ export default function AvatarStep() {
     };
 
     return (
-        <div className="flex min-h-[80vh] flex-col items-center justify-center space-y-8 text-center">
+        <div className="flex min-h-[80vh] w-full flex-col justify-center space-y-8 text-center">
+
             <h1 className="text-3xl font-semibold">Add a profile photo</h1>
 
             <p className="text-zinc-300">Optional, but recommended.</p>
@@ -126,7 +127,7 @@ export default function AvatarStep() {
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="mx-auto flex h-14 w-full max-w-md items-center justify-center gap-2 rounded-full bg-red-600 text-lg font-semibold text-white hover:bg-red-700 active:bg-red-800 transition"
+                    className="mx-auto flex h-14 w-full max-w-xs items-center justify-center gap-2 rounded-full bg-red-600 text-lg font-semibold text-white hover:bg-red-700 active:bg-red-800 transition"
                 >
                     <Camera className="h-7 w-7" />
                     Choose profile picture

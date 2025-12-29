@@ -37,26 +37,46 @@ const USER_DATA_KEY = "kratos_user_data";
 
 export function saveUserData(data: Partial<UserData>) {
   const existing = getUserData();
-  const updated = { ...existing, ...data };
+
+  // 🚫 NEVER allow images into USER_DATA_KEY
+  const {
+    profilePicture,
+    originalProfilePicture,
+    ...safeData
+  } = data as any;
+
+  const updated = {
+    ...existing,
+    ...safeData,
+  };
+
   localStorage.setItem(USER_DATA_KEY, JSON.stringify(updated));
+
+  // Images stored separately (and ONLY once)
+  if (profilePicture) {
+    localStorage.setItem("kratos_profile_picture", profilePicture);
+  }
 }
+
 
 export function getUserData(): UserData {
-  if (typeof window === "undefined") {
-    return { email: "", username: "" };
-  }
+  if (typeof window === "undefined") return {};
 
-  const stored = localStorage.getItem(USER_DATA_KEY);
-  if (!stored) {
-    return { email: "", username: "" };
-  }
+  let data: UserData = {};
 
   try {
-    return JSON.parse(stored);
+    const stored = localStorage.getItem(USER_DATA_KEY);
+    if (stored) data = JSON.parse(stored);
   } catch {
-    return { email: "", username: "" };
+    data = {};
   }
+
+  return {
+    ...data,
+    profilePicture: localStorage.getItem("kratos_profile_picture") || undefined,
+  };
 }
+
 
 export function clearUserData() {
   localStorage.removeItem(USER_DATA_KEY);

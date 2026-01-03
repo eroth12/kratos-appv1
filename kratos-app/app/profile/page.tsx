@@ -72,23 +72,31 @@ function ScheduleTile({
     dayLabel,
     value,
     active,
+    onClick,
+    locked,
 }: {
     dateLabel: string;
     dayLabel: string;
     value: string;
     active: boolean;
+    onClick?: () => void;
+    locked?: boolean;
 }) {
+    const isClickable = !!onClick && !locked;
+
     return (
-        <div className="flex flex-col items-center gap-1">
+        <div
+            onClick={isClickable ? onClick : undefined}
+            role={isClickable ? "button" : undefined}
+            className={`flex flex-col items-center gap-1 ${isClickable ? "cursor-pointer" : ""}`}
+        >
             <p
-                className={`text-sm font-semibold text-white ${active ? "drop-shadow-[0_0_8px_rgb(234_179_8)]" : ""
-                    }`}
+                className={`text-sm font-semibold ${locked ? "text-zinc-500" : "text-white"} ${active ? "drop-shadow-[0_0_8px_rgb(234_179_8)]" : ""}`}
             >
                 {dateLabel}
             </p>
             <p
-                className={`text-xs font-medium text-zinc-400 ${active ? "drop-shadow-[0_0_6px_rgb(234_179_8)]" : ""
-                    }`}
+                className={`text-xs font-medium ${locked ? "text-zinc-500" : "text-zinc-400"} ${active ? "drop-shadow-[0_0_6px_rgb(234_179_8)]" : ""}`}
             >
                 {dayLabel}
             </p>
@@ -96,10 +104,12 @@ function ScheduleTile({
             <div
                 className={`w-full aspect-square rounded-xl flex items-center justify-center ${active
                     ? "bg-red-600 border-2 border-yellow-500"
-                    : "bg-red-800 border border-red-900"
+                    : locked
+                        ? "bg-red-700/40 border border-red-800"
+                        : "bg-red-800 border border-red-900"
                     }`}
             >
-                <p className={`text-[11px] font-bold text-white px-1 text-center leading-tight ${active ? "scale-110" : ""}`}>
+                <p className={`text-[11px] font-bold ${locked ? "text-zinc-300" : "text-white"} px-1 text-center leading-tight ${active ? "scale-110" : ""}`}>
                     {value}
                 </p>
             </div>
@@ -343,15 +353,29 @@ export default function ProfilePage() {
 
     const defaultSchedule = ["Push", "Pull", "Legs", "Rest", "Push", "Pull", "Legs"];
     const [schedule, setSchedule] = useState(defaultSchedule);
-    const [previousSchedule, setPreviousSchedule] = useState<string[] | null>(null);
 
     const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const today = new Date();
     const todayIndex = today.getDay();
 
-    // build dates for this week (Sun..Sat)
+    const cycleScheduleAt = (index: number) => {
+        const cycle = ["Pull", "Push", "Rest"];
+        const current = schedule[index];
+        const pos = cycle.indexOf(current as string);
+        const nextVal = pos === -1 ? "Push" : cycle[(pos + 1) % cycle.length];
+
+        const next = [
+            ...schedule.slice(0, index),
+            nextVal,
+            ...schedule.slice(index + 1),
+        ];
+
+        setSchedule(next);
+    };
+
+    // build dates centered on today (3 days before .. today .. 3 days after)
     const start = new Date(today);
-    start.setDate(today.getDate() - today.getDay());
+    start.setDate(today.getDate() - 3);
 
     // Calculate weeks prediction (mock calculation - can be replaced with real AI)
     const calculateWeeks = (current: number, goal: number): number => {
@@ -487,52 +511,27 @@ export default function ProfilePage() {
                                 const d = new Date(start);
                                 d.setDate(start.getDate() + idx);
                                 const dateLabel = format(d, "M/d");
+
+                                const tileDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                                const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                                const isPast = tileDate.getTime() < todayDate.getTime();
+                                const isToday = tileDate.getTime() === todayDate.getTime();
+
                                 return (
                                     <ScheduleTile
                                         key={day}
                                         dateLabel={dateLabel}
                                         dayLabel={day}
                                         value={schedule[idx]}
-                                        active={idx === todayIndex}
+                                        active={isToday}
+                                        onClick={() => cycleScheduleAt(idx)}
+                                        locked={isPast}
                                     />
                                 );
                             })}
                         </div>
                     </div>
 
-                    <div className="flex gap-3">
-                        <button
-                            onClick={() => {
-                                // Save snapshot for undo
-                                setPreviousSchedule([...schedule]);
-
-                                // Insert Rest today and shift future days
-                                const next = [
-                                    ...schedule.slice(0, todayIndex),
-                                    "Rest",
-                                    ...schedule.slice(todayIndex, schedule.length - 1),
-                                ];
-
-                                setSchedule(next);
-                            }}
-                            disabled={previousSchedule !== null}
-                            className="flex-1 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-2 font-semibold disabled:opacity-50"
-                        >
-                            Make Today Rest Day
-                        </button>
-
-                        {previousSchedule && (
-                            <button
-                                onClick={() => {
-                                    setSchedule(previousSchedule);
-                                    setPreviousSchedule(null);
-                                }}
-                                className="flex-1 rounded-xl bg-red-600 hover:bg-red-700 py-3 font-semibold"
-                            >
-                                Undo
-                            </button>
-                        )}
-                    </div>
 
 
                 </div>

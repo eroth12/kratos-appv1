@@ -1,21 +1,20 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Camera } from "lucide-react";
 import { useRouter } from "next/navigation";
 import ImageCropModal from "./ImageCropModal";
 import { saveUserData, getUserData } from "@/lib/userStorage";
-import { useEffect } from "react";
-
-const [mounted, setMounted] = useState(false);
-
-useEffect(() => {
-    setMounted(true);
-}, []);
-
 
 export default function AvatarStep() {
     const router = useRouter();
+
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
     const storedUserData = getUserData();
 
     // Cropped image (what user sees everywhere)
@@ -103,9 +102,10 @@ export default function AvatarStep() {
         }
     };
 
+    if (!mounted) return null;
+
     return (
         <div className="flex min-h-[80vh] w-full flex-col justify-center space-y-8 text-center">
-
             <h1 className="text-3xl font-semibold">Add a profile photo</h1>
 
             <p className="text-zinc-300">Optional, but recommended.</p>

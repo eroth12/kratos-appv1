@@ -3,6 +3,7 @@
 import { Edit2, Trash2 } from "lucide-react";
 import { Workout } from "@/lib/workoutApi";
 import { format } from "date-fns";
+import { getUserData } from "@/lib/userStorage";
 
 interface WorkoutCardProps {
   workout: Workout;
@@ -11,6 +12,9 @@ interface WorkoutCardProps {
 }
 
 export default function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
+  const userData = getUserData();
+  const weightUnit = userData.units === "metric" ? "kg" : "lbs";
+
   const handleDelete = () => {
     if (confirm("Are you sure you want to delete this workout?")) {
       onDelete(workout.id);
@@ -46,15 +50,22 @@ export default function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardPr
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <p className="text-xs text-zinc-400">Duration</p>
-          <p className="text-sm font-semibold text-white">{workout.duration} min</p>
-        </div>
-        <div>
-          <p className="text-xs text-zinc-400">Calories</p>
-          <p className="text-sm font-semibold text-white">{workout.calories} cal</p>
-        </div>
+      {/* Exercises List */}
+      <div className="space-y-2">
+        {workout.exercises && workout.exercises.length > 0 ? (
+          workout.exercises.map((exercise, index) => (
+            <div key={index} className="flex items-center justify-between py-2 border-b border-zinc-800 last:border-0">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-white">{exercise.name}</p>
+              </div>
+              <div className="text-sm text-zinc-400">
+                {exercise.sets} × {exercise.reps} @ {exercise.weight}{weightUnit}
+              </div>
+            </div>
+          ))
+        ) : (
+          <p className="text-sm text-zinc-400">No exercises recorded</p>
+        )}
       </div>
 
       {workout.notes && (
@@ -65,4 +76,3 @@ export default function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardPr
     </div>
   );
 }
-

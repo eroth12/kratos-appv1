@@ -134,7 +134,7 @@ export default function RecoveryPage() {
   };
 
   return (
-    <div className="flex min-h-[80vh] flex-col items-center justify-center space-y-8 text-center">
+    <div className="flex min-h-[80vh] flex-col items-center justify-center space-y-8 text-center pt-12">
 
       {/* Header */}
       <div className="mb-6">

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X } from "lucide-react";
-import { Workout } from "@/lib/workoutApi";
+import { X, Plus, Trash2 } from "lucide-react";
+import { Workout, Exercise } from "@/lib/workoutApi";
+import { getUserData } from "@/lib/userStorage";
 
 interface WorkoutFormProps {
   workout?: Workout | null;
@@ -11,35 +12,67 @@ interface WorkoutFormProps {
 }
 
 export default function WorkoutForm({ workout, onSubmit, onCancel }: WorkoutFormProps) {
+  const userData = getUserData();
+  const weightUnit = userData.units === "metric" ? "kg" : "lbs";
+
   const [formData, setFormData] = useState({
     date: workout?.date || new Date().toISOString().split("T")[0],
-    duration: workout?.duration || "",
-    calories: workout?.calories || "",
     name: workout?.name || "",
     notes: workout?.notes || "",
     machineId: workout?.machineId || "",
   });
 
+  const [exercises, setExercises] = useState<Exercise[]>(
+    workout?.exercises || [{ name: "", sets: 0, reps: 0, weight: 0 }]
+  );
+
   useEffect(() => {
     if (workout) {
       setFormData({
         date: workout.date,
-        duration: workout.duration.toString(),
-        calories: workout.calories.toString(),
         name: workout.name || "",
         notes: workout.notes || "",
         machineId: workout.machineId || "",
       });
+      setExercises(workout.exercises.length > 0 ? workout.exercises : [{ name: "", sets: 0, reps: 0, weight: 0 }]);
     }
   }, [workout]);
+
+  const handleExerciseChange = (index: number, field: keyof Exercise, value: string | number) => {
+    const updatedExercises = [...exercises];
+    updatedExercises[index] = {
+      ...updatedExercises[index],
+      [field]: value,
+    };
+    setExercises(updatedExercises);
+  };
+
+  const addExercise = () => {
+    setExercises([...exercises, { name: "", sets: 0, reps: 0, weight: 0 }]);
+  };
+
+  const removeExercise = (index: number) => {
+    if (exercises.length > 1) {
+      setExercises(exercises.filter((_, i) => i !== index));
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Filter out empty exercises
+    const validExercises = exercises.filter(
+      (ex) => ex.name.trim() !== "" && ex.sets > 0 && ex.reps > 0 && ex.weight > 0
+    );
+
+    if (validExercises.length === 0) {
+      alert("Please add at least one exercise with name, sets, reps, and weight.");
+      return;
+    }
+    
     onSubmit({
       date: formData.date,
-      duration: Number(formData.duration),
-      calories: Number(formData.calories),
+      exercises: validExercises,
       name: formData.name || undefined,
       notes: formData.notes || undefined,
       machineId: formData.machineId || undefined,
@@ -79,36 +112,94 @@ export default function WorkoutForm({ workout, onSubmit, onCancel }: WorkoutForm
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
-            placeholder="e.g., Upper Body, Cardio Session"
+            placeholder="e.g., Upper Body, Push Day"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">Duration (min)</label>
-            <input
-              type="number"
-              min="0"
-              value={formData.duration}
-              onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-              className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
-              placeholder="30"
-              required
-            />
+        {/* Exercises Section */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <label className="block text-sm font-medium">Exercises</label>
+            <button
+              type="button"
+              onClick={addExercise}
+              className="flex items-center gap-1 text-sm text-red-600 hover:text-red-700"
+            >
+              <Plus className="w-4 h-4" />
+              Add Exercise
+            </button>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-1">Calories</label>
-            <input
-              type="number"
-              min="0"
-              value={formData.calories}
-              onChange={(e) => setFormData({ ...formData, calories: e.target.value })}
-              className="w-full h-12 rounded-xl border border-zinc-700 bg-zinc-800 px-4 text-white focus:outline-none focus:ring-2 focus:ring-red-600"
-              placeholder="250"
-              required
-            />
-          </div>
+          {exercises.map((exercise, index) => (
+            <div key={index} className="rounded-lg border border-zinc-700 bg-zinc-800/50 p-3 space-y-3">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs text-zinc-400 font-medium">Exercise {index + 1}</span>
+                {exercises.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeExercise(index)}
+                    className="text-zinc-400 hover:text-red-600"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Exercise Name</label>
+                <input
+                  type="text"
+                  value={exercise.name}
+                  onChange={(e) => handleExerciseChange(index, "name", e.target.value)}
+                  className="w-full h-10 rounded-lg border border-zinc-700 bg-zinc-800 px-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+                  placeholder="e.g., Bench Press, Squat"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Sets</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={exercise.sets || ""}
+                    onChange={(e) => handleExerciseChange(index, "sets", parseInt(e.target.value) || 0)}
+                    className="w-full h-10 rounded-lg border border-zinc-700 bg-zinc-800 px-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+                    placeholder="3"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Reps</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={exercise.reps || ""}
+                    onChange={(e) => handleExerciseChange(index, "reps", parseInt(e.target.value) || 0)}
+                    className="w-full h-10 rounded-lg border border-zinc-700 bg-zinc-800 px-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+                    placeholder="10"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Weight ({weightUnit})</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={exercise.weight || ""}
+                    onChange={(e) => handleExerciseChange(index, "weight", parseFloat(e.target.value) || 0)}
+                    className="w-full h-10 rounded-lg border border-zinc-700 bg-zinc-800 px-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+                    placeholder="0"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
 
         <div>
@@ -141,4 +232,3 @@ export default function WorkoutForm({ workout, onSubmit, onCancel }: WorkoutForm
     </div>
   );
 }
-
